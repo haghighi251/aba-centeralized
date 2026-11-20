@@ -129,6 +129,8 @@ pnpm test -- src/modules/users/usecases/addUser.usecase.spec.ts
 ## Code execution and deployment
 We must have a separated docker file and configuration here based on the .env file to be able run this service independently without considering other services.
 
+This service uses a plain `.env` (gitignored); `.env.example` is the committed template. **Whenever you add, rename, or remove an env var here (in code or in `.env`), update `aba-bl/.env.example` in the same change — and if the var is shared/injected by the compose files, update the root `.env.example` too.** Any change to a docker-compose file must be mirrored across `docker-compose.dev.yml` and `docker-compose.prod.yml`. Full rules: see "Environment & compose parity rules" in the root `CLAUDE.md`.
+
 ## Documentation
 We make clear and helpful documentation on the ReadMe file about all the changes have done. Every time that a new logic is going to change something we had from before, It mast be marked in the CLI and after getting final approval it can be considered as the new logic so means all documents and Claude files should be updated accordingly.
 

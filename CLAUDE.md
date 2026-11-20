@@ -184,7 +184,9 @@ docker-compose -f docker-compose.dev.yml up --build
 docker-compose -f docker-compose.dev.yml down -v
 ```
 
-Copy root `.env` values into each service's `.env.local` file before running. Services require MongoDB (port 27017) and PostgreSQL (port 5432). Docker compose reads each service's `.env.local` via `env_file`. Each service exposes a health endpoint at `/api/health`.
+Copy root `.env` values into each service's `.env` file before running. Services require MongoDB (port 27017) and PostgreSQL (port 5432). Docker compose reads each service's `.env` via `env_file` (both the dev and prod compose files). Each service exposes a health endpoint at `/api/health`.
+
+> **Env file naming:** every service uses a plain `.env` (not `.env.local`). The committed `.env.example` in each directory is the template; the real `.env` is gitignored and created per-machine. See "Environment & compose parity rules" below.
 
 Docker containers run with a 2 GB memory limit (`--max-old-space-size=2048`); if a service crashes on startup, an OOM is the most likely cause.
 
@@ -225,7 +227,7 @@ Jest uses a separate `tsconfig.jest.json` and a `jest.setup.ts` that configures 
 
 ## Environment Variables
 
-Key variables required across services (set in root `.env`, copied to each service's `.env.local`):
+Key variables required across services (set in root `.env`, copied to each service's `.env`):
 
 | Variable | Used by | Purpose |
 |---|---|---|
@@ -244,6 +246,26 @@ Key variables required across services (set in root `.env`, copied to each servi
 | `INTERNAL_API_KEY` | worker, aba-bl | Shared-secret header required by internal endpoints: worker's `POST /internal/notifications/sweep`, and aba-bl's `POST /internal/ai/token-grants` (AI token top-up grant). Empty allows any caller outside production. |
 | `ANTHROPIC_API_KEY` | aba-bl | Claude API key for the AI-assist features (Phase B: suggest tests, explain runs, improve a test). Unset ⇒ AI assist reports disabled and never calls out. |
 | `AI_TOKEN_MARGIN` | aba-bl | Gross margin used to derive the AI-token sell price for reporting (default `0.6`). See `aba-bl/README.md#ai-assist-token-metering--package-billing-phase-b--implemented`. |
+
+## Environment & compose parity rules (MUST follow)
+
+These keep env files and the two docker-compose files from drifting. They are mandatory for any change that touches configuration.
+
+### 1. Env templates must mirror real env usage
+- Every service uses a plain **`.env`** (gitignored). The committed **`.env.example`** next to it is the contract.
+- Whenever you add, rename, remove, or change the meaning of an env var — in code, in a `.env`, or in a compose file — update the matching **`.env.example`** in the **same change**:
+  - A var consumed by one service → update that service's `.env.example` (`aba-web/`, `aba-bl/`, `worker/`).
+  - A var the compose file interpolates as `${VAR}` (shared across services, e.g. DB creds, SMTP, public URLs, `INTERNAL_API_KEY`) → update the **root `.env.example`** too.
+- Never commit a real `.env`; only `.env.example`. Never let the running `.env` need a key that isn't documented in its `.env.example`.
+
+### 2. Same-key / different-value rule (root vs per-service)
+- The root `.env` is **only** read for `${...}` substitution in the compose files; each service's `.env` is loaded wholesale into that one container via `env_file`. For a single container, a value set in the compose `environment:` block (from the root `.env`) **overrides** the same key from its `.env`.
+- Only promote a key to the **root `.env`** when it must be **identical across services** (e.g. `PG_USER`, `PG_PASSWORD`, `SMTP_*`, `ENCRYPTION_IV`, `INTERNAL_API_KEY`).
+- If two services need the **same key name with different values**, do **not** collapse it into one root key — it would force both to the same value. Either keep it in each service's own `.env`, or give each a distinct root key (this is exactly why ports are `PORT_WEB` / `PORT_BFF` / `PORT_WORKER` in the root `.env`, and `PORT` is set per-service in each `environment:` block, never as a single shared root `PORT`).
+
+### 3. Dev ↔ prod compose parity
+- `docker-compose.dev.yml` and `docker-compose.prod.yml` must stay structurally in sync. When you add/remove a **service**, an injected **env var**, a **dependency (`depends_on`)**, a **healthcheck**, or a **topic/port wiring** in one file, make the equivalent change in the other in the same change.
+- Intentional differences are allowed but must be deliberate and obvious: dev mounts source volumes + hot-reloads and publishes ports to the host; prod binds app ports to `127.0.0.1` (reverse proxy in front), sets `NODE_ENV=production`, `restart: unless-stopped`, and does not publish Postgres/Redis/Kafka. Mongo exists only in dev and is legacy. If you add a new such divergence, note it in a compose comment.
 
 ## Git Workflow
 

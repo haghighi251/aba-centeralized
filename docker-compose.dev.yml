@@ -12,7 +12,7 @@ services:
       - /web/node_modules
       - /web/.next # Cache Next.js builds
     env_file:
-      - ./aba-web/.env.local
+      - ./aba-web/.env
     environment:
       - NODE_ENV=development
       - NODE_OPTIONS=--max-old-space-size=4096
@@ -46,7 +46,7 @@ services:
       - /app/aba-bl/node_modules
       - /app/packages/database/node_modules
     env_file:
-      - ./aba-bl/.env.local
+      - ./aba-bl/.env
     environment:
       - NODE_ENV=development
       - NODE_OPTIONS=--max-old-space-size=2048
@@ -109,7 +109,7 @@ services:
       - /app/worker/node_modules
       - /app/packages/database/node_modules
     env_file:
-      - ./worker/.env.local
+      - ./worker/.env
     environment:
       - NODE_ENV=development
       - NODE_OPTIONS=--max-old-space-size=2048

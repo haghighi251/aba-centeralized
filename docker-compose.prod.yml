@@ -26,12 +26,16 @@ services:
       context: ./aba-web
     ports: ["127.0.0.1:3000:3000"]
     env_file:
-      - ./aba-web/.env.local
+      - ./aba-web/.env
     environment:
       - NODE_ENV=production
       - NODE_OPTIONS=--max-old-space-size=2048
       - PORT=${PORT_WEB:-3000}
-      - NEXT_PUBLIC_API_BASE_URL=http://api:8000
+      # Baked into the browser bundle, so it must be the PUBLIC API URL, not the
+      # Docker-internal hostname. Set NEXT_PUBLIC_API_BASE_URL in the root .env
+      # (e.g. https://api.yourdomain.com). Falls back to the internal host only
+      # if unset, which works for server-side calls but breaks client-side ones.
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://api:8000}
       - NEXTAUTH_URL=${NEXTAUTH_URL}
     deploy:
       resources:
@@ -50,7 +54,7 @@ services:
       dockerfile: aba-bl/Dockerfile.dev
     ports: ["127.0.0.1:8000:8000"]
     env_file:
-      - ./aba-bl/.env.local
+      - ./aba-bl/.env
     environment:
       - NODE_ENV=production
       - NODE_OPTIONS=--max-old-space-size=2048
@@ -102,7 +106,7 @@ services:
       dockerfile: worker/Dockerfile
     ports: ["127.0.0.1:8001:8001"]
     env_file:
-      - ./worker/.env.local
+      - ./worker/.env
     environment:
       - NODE_ENV=production
       - NODE_OPTIONS=--max-old-space-size=2048
