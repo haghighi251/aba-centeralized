@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Production compose file. Mirrors docker-compose.dev.yml's real topology
 # (worker + Kafka/Zookeeper + Postgres + Redis) instead of the previous
 # web+api+mongo stub, which was stale — MongoDB was removed from the codebase
@@ -36,6 +34,10 @@ services:
       # (e.g. https://api.yourdomain.com). Falls back to the internal host only
       # if unset, which works for server-side calls but breaks client-side ones.
       - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://api:8000}
+      # Server-side calls from inside the web container (next-auth, token refresh)
+      # reach the api directly over the Docker network, not back out via the
+      # public URL. Mirrors docker-compose.dev.yml.
+      - API_INTERNAL_URL=http://api:8000
       - NEXTAUTH_URL=${NEXTAUTH_URL}
     deploy:
       resources:
@@ -90,7 +92,9 @@ services:
       - redis
       - kafka
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      # Liveness probe served by aba-bl's HealthModule (GET /api/health). node is
+      # used instead of curl so the check does not depend on curl being installed.
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8000/api/health',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -138,7 +142,7 @@ services:
       - redis
       - kafka
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8001/health',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

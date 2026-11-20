@@ -56,6 +56,7 @@ import { TestPageModule } from '@/modules/test-page/test-page.module';
 import { TestDefinitionModule } from '@/modules/test-definition/test-definition.module';
 import { TestRunModule } from '@/modules/test-run/test-run.module';
 import { AiAssistModule } from '@/modules/ai-assist/ai-assist.module';
+import { HealthModule } from '@/modules/health/health.module';
 
 @Module({
   imports: [
@@ -93,6 +94,7 @@ import { AiAssistModule } from '@/modules/ai-assist/ai-assist.module';
     TestDefinitionModule,
     TestRunModule,
     AiAssistModule,
+    HealthModule,
   ],
   controllers: [
     UsersController,
