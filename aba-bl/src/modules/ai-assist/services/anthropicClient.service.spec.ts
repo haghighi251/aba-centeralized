@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
 import { AnthropicClientService } from './anthropicClient.service';
 
@@ -157,6 +158,23 @@ describe('AnthropicClientService', () => {
           format: { type: 'json_schema', schema },
         },
       });
+    });
+
+    it('reports AI as unavailable, without provider details, when the request fails', async () => {
+      const failure = new Error('401 invalid x-api-key');
+      mockState.create.mockRejectedValue(failure);
+      mockState.betaCreate.mockRejectedValue(failure);
+      const log = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      const req = { model: 'm', system: 's', user: 'u', maxTokens: 10 };
+
+      for (const allowModelFallback of [false, true]) {
+        const error = await service
+          .complete({ ...req, allowModelFallback })
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(ServiceUnavailableException);
+        expect(error.message).not.toContain('x-api-key');
+      }
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('401'));
     });
 
     it('reuses a single client instance across calls', async () => {

@@ -1,5 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 export interface AiCompletionRequest {
   model: string;
@@ -64,13 +68,7 @@ export class AnthropicClientService {
       };
     }
 
-    const response = req.allowModelFallback
-      ? await this.getClient().beta.messages.create({
-          ...body,
-          betas: ['server-side-fallback-2026-07-01'],
-          fallbacks: 'default',
-        })
-      : await this.getClient().messages.create(body);
+    const response = await this.send(body, req.allowModelFallback);
 
     let text = '';
     for (const block of response.content) {
@@ -84,5 +82,29 @@ export class AnthropicClientService {
       outputTokens: response.usage?.output_tokens ?? 0,
       stopReason: response.stop_reason ?? null,
     };
+  }
+
+  /**
+   * A rejected key, missing credit or an outage is ours to fix, so customers
+   * get a clear "unavailable" and the real reason goes to the server log.
+   */
+  private async send(
+    body: Anthropic.MessageCreateParamsNonStreaming,
+    allowModelFallback?: boolean,
+  ) {
+    try {
+      return allowModelFallback
+        ? await this.getClient().beta.messages.create({
+            ...body,
+            betas: ['server-side-fallback-2026-07-01'],
+            fallbacks: 'default',
+          })
+        : await this.getClient().messages.create(body);
+    } catch (error) {
+      this.logger.error(`Claude request failed: ${(error as Error).message}`);
+      throw new ServiceUnavailableException(
+        'AI assist is temporarily unavailable. Please try again later.',
+      );
+    }
   }
 }
