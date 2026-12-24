@@ -20,6 +20,7 @@ import { AiMeteringService } from '@/modules/ai-assist/services/aiMetering.servi
 import { FEATURE_MODELS } from '@/modules/ai-assist/config/aiPricing';
 import {
   buildTriagePrompt,
+  nameRefs,
   TRIAGE_JSON_SCHEMA,
   TriageReply,
   TriageReplySchema,
@@ -133,8 +134,8 @@ export class AiTriageService {
             rule.priority,
             priorityFloor(vuln, context)?.priority ?? null,
           ),
-          reason: answer.reason,
-          action: answer.action,
+          reason: nameRefs(answer.reason, batch),
+          action: nameRefs(answer.action, batch),
           model: completion.model,
           contextHash: triageContextHash(vuln, rule),
         },
@@ -167,7 +168,7 @@ export class AiTriageService {
 
     const status = await this.metering.getStatus(companyId);
     return ok({
-      overview: reply.overview,
+      overview: nameRefs(reply.overview, batch),
       reviewed: reviews.length,
       remaining: pending.length - reviews.length,
       usage: {
