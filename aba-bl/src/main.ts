@@ -44,18 +44,6 @@ async function bootstrap() {
 
   app.use(cookieParser(process.env.COOKIE_SECRET));
 
-  // DEBUGGING MIDDLEWARE – logs CSRF-related data
-  app.use((req, res, next) => {
-    console.log('\n[Request and Response DEBUGGING] ================');
-    console.log('Path:', req.path);
-    // console.log('Method:', req.method);
-    // console.log('Body:', req.body);
-    console.log('Headers:', req.headers);
-    // console.log("Response status (before handler):", res.statusCode);
-    // console.log("Response:", res);
-    next();
-  });
-
   // Middleware to generate token (used in GET /csrf-token)
   app.use((req, res, next) => {
     // Attach a method to generate token from the secret stored in signed cookie
