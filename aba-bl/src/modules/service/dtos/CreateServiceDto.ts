@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ServiceType } from '@aba/database';
+import { NetworkZone, ServiceCriticality, ServiceType } from '@aba/database';
 import { slugSchema } from '@/shared/utils/slugify';
 
 export const RateLimitConfigSchema = z.object({
@@ -27,6 +27,9 @@ export const CreateServiceDto = z.object({
     .optional(),
   baseUrl: z.string().url({ message: 'baseUrl must be a valid URL.' }),
   rateLimitConfig: RateLimitConfigSchema.optional(),
+  // Context for vulnerability triage; the database supplies the defaults.
+  networkZone: z.nativeEnum(NetworkZone).optional(),
+  criticality: z.nativeEnum(ServiceCriticality).optional(),
 });
 
 export type CreateServiceDtoSchema = z.infer<typeof CreateServiceDto>;

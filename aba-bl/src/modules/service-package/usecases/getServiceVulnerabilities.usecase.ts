@@ -1,16 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { UseCase } from '@/modules/shared/types/useCase';
-import { VulnerabilityScanService } from '@/modules/service-package/services/vulnerability-scan.service';
 import {
-  VulnerabilityRepository,
-  ServiceVulnerabilityResult,
-} from '@/modules/service-package/repositories/vulnerability.repository';
-import { ServicePackageService } from '@/modules/service-package/services/servicePackage.service';
-import { NotFoundException } from '@nestjs/common';
+  TriagedVulnerability,
+  TriageService,
+} from '@/modules/service-package/services/triage.service';
 import { EnvironmentRepository } from '@/modules/environment/repositories/environment.repository';
 import { ServiceRepository } from '@/modules/service/repositories/service.repository';
-import { PrismaService } from '@/modules/shared/services/prisma/prisma.service';
-import { ServicePackageStatus } from '@aba/database';
 
 interface Request {
   companyId: number;
@@ -23,17 +18,17 @@ interface Request {
 @Injectable()
 export class GetServiceVulnerabilitiesUseCase implements UseCase<
   Request,
-  { data: ServiceVulnerabilityResult[]; total: number }
+  { data: TriagedVulnerability[]; total: number }
 > {
   constructor(
-    private readonly vulnerabilityRepository: VulnerabilityRepository,
+    private readonly triageService: TriageService,
     private readonly environmentRepository: EnvironmentRepository,
     private readonly serviceRepository: ServiceRepository,
   ) {}
 
   async execute(
     request: Request,
-  ): Promise<{ data: ServiceVulnerabilityResult[]; total: number }> {
+  ): Promise<{ data: TriagedVulnerability[]; total: number }> {
     const { companyId, environmentId, serviceId, severity, search } = request;
 
     const environment =
@@ -46,10 +41,9 @@ export class GetServiceVulnerabilitiesUseCase implements UseCase<
       throw new NotFoundException('Service or environment not found.');
     }
 
-    const result = await this.vulnerabilityRepository.findByService(serviceId, {
+    return this.triageService.getTriaged(service, environment.isProduction, {
       severity,
       search,
     });
-    return result;
   }
 }

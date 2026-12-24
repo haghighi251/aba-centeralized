@@ -68,6 +68,19 @@ const rateLimitConfigSchema = {
   },
 };
 
+const triageContextSchema = {
+  networkZone: {
+    type: 'string',
+    enum: ['UNKNOWN', 'PUBLIC', 'HYBRID', 'PRIVATE'],
+    description: 'Where the service is reachable from. Used by triage.',
+  },
+  criticality: {
+    type: 'string',
+    enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'],
+    description: 'Business importance. Used by triage.',
+  },
+};
+
 const serviceSchema = {
   type: 'object',
   properties: {
@@ -78,6 +91,7 @@ const serviceSchema = {
     description: { type: 'string', nullable: true },
     baseUrl: { type: 'string' },
     rateLimitConfig: rateLimitConfigSchema,
+    ...triageContextSchema,
     status: { type: 'string', enum: ['ACTIVE', 'ARCHIVED'] },
     companyId: { type: 'number' },
     environmentId: { type: 'number' },
@@ -109,6 +123,7 @@ const createServiceBody = {
     description: { type: 'string', nullable: true },
     baseUrl: { type: 'string', example: 'https://api.example.com' },
     rateLimitConfig: rateLimitConfigSchema,
+    ...triageContextSchema,
   },
 };
 
@@ -121,6 +136,7 @@ const updateServiceBody = {
     description: { type: 'string', nullable: true },
     baseUrl: { type: 'string' },
     rateLimitConfig: rateLimitConfigSchema,
+    ...triageContextSchema,
     status: { type: 'string', enum: ['ACTIVE', 'ARCHIVED'] },
   },
 };

@@ -690,9 +690,81 @@ travel on Kafka — the worker fetches decrypted material from the internal,
 `allowScheduledTests`, `minTestScheduleIntervalHours`, `allowWebhookTests`.
 All nullable/defaulted; null = unlimited / not offered.
 
+## Vulnerability triage
+
+Answers "what do we fix first?" for every finding of a service. Two layers:
+
+1. **Rules** (always on, no AI, no key, free). Each finding gets a 0-100 risk
+   score, a priority P1-P4 and a next step. The API returns every factor with its
+   points and source, so a priority can always be explained.
+2. **AI review** (optional, metered). Claude reviews the most urgent findings that
+   have no current review and adds a plain-language reason and action.
+
+### Enrichment (`AdvisoryEnrichmentService`)
+OSV's batch query returns only advisory ids. Every scan, manual or scheduled, then
+adds the full record from `GET api.osv.dev/v1/vulns/{id}`, the exploitation
+probability from FIRST EPSS, and the CISA Known Exploited Vulnerabilities list. All
+are public and need no key; only advisory and CVE ids are sent. If a source is down,
+its fields stay `null` ("unknown") and stored values are kept. Rows saved before this
+existed are filled in the first time their service's findings are opened. PyPI
+advisories listed as both GHSA and PYSEC are stored once.
+
+### Scoring (`helpers/triage.ts`)
+
+| Factor | Points |
+|---|---|
+| CVSS base score × 4 (or severity: 38 / 32 / 22 / 10; unknown 18; malware 40) | 0 to 40 |
+| In CISA KEV; otherwise EPSS ≥ 50% / ≥ 10% / ≥ 1% | 30; 20 / 12 / 5 |
+| `Service.networkZone`: PUBLIC / HYBRID / UNKNOWN / PRIVATE | 10 / 8 / 0 / -5 |
+| Production environment / not | 10 / -8 |
+| `Service.criticality`: CRITICAL / HIGH / MEDIUM / LOW | 10 / 5 / 0 / -5 |
+
+P1 ≥ 75, P2 ≥ 55, P3 ≥ 25, otherwise P4. Hard floors: malicious packages (`MAL-`)
+are always P1; known-exploited flaws are P1 in production or when reachable from the
+internet, and never below P2 elsewhere. The upgrade advice names the version that also
+clears the package's other findings, without forcing a major upgrade a finding does
+not need. The points and thresholds are our own starting values, not a standard.
+
+Priorities are calculated on read, so changing a service's zone, criticality or
+environment takes effect immediately.
+
+### AI review
+- `POST /company/:id/environments/:envId/services/:serviceId/vulnerabilities/ai/triage`
+  (no body; BUSINESS_OWNER / BUSINESS_ADMIN) returns
+  `{ overview, reviewed, remaining, usage }`. It covers up to 15 findings per call;
+  call it again while `remaining > 0`. **402** allowance exhausted, **403** AI
+  disabled, **502** unusable answer (tokens used are still metered).
+- Sent to Claude: service name, type, description, zone, criticality, environment, and
+  the public advisory data with package names and versions. Never source code,
+  URLs or credentials.
+- The answer may move a priority one level at most and never below a hard floor, so a
+  wrong answer or text planted in an advisory cannot bury an urgent finding.
+- Reviews are stored in `vulnerability_triages` with a hash of what they were based
+  on. When that changes, the review is ignored and flagged `aiOutdated`.
+- Every run writes a `VULNERABILITIES_TRIAGED` activity log entry with the changes.
+- Model: Claude Opus 5.6 with server-side fallback. **Opus 5.6 requires 30-day data
+  retention** on the Anthropic organization; with zero data retention, change
+  the triage model in `config/aiPricing.ts` to Opus 5.5.
+
+### Testing via Postman/Swagger
+1. `POST /auth/login` as an owner or admin; use the access token as Bearer.
+2. `PUT .../services/:serviceId` with `{ "networkZone": "PUBLIC", "criticality": "HIGH" }`.
+3. Add a vulnerable package, e.g. npm `lodash` `4.17.15`.
+4. `GET .../services/:serviceId/vulnerabilities`: most urgent first, each with `triage`.
+5. Set the zone to `PRIVATE`, criticality to `LOW`, repeat step 4: priorities drop.
+6. With AI enabled, `POST .../vulnerabilities/ai/triage`, then repeat step 4 and read
+   `triage.ai`.
+
+### Rolling out
+Migration `20261224000000_add_vulnerability_triage` only adds columns, enums and one
+table. On a database that was created with `prisma db push` (no migration history),
+use `db push` again; `migrate deploy` works only after the older migrations have been
+marked as applied, because they do not include the initial tables.
+
 ## AI assist token metering & package billing (Phase B — implemented)
 
-AI features (suggest test cases, explain results, improve a test) call Claude,
+AI features (suggest test cases, explain results, improve a test, review
+vulnerability priorities) call Claude,
 which costs real money per token. These features stay **disabled** until a plan
 grants an AI-token allowance *and* that allowance has tokens left *and*
 `ANTHROPIC_API_KEY` is configured. The algorithm below keeps per-customer token
@@ -700,7 +772,8 @@ spend profitable and self-limiting.
 
 Implemented in `src/modules/ai-assist/` (official `@anthropic-ai/sdk`). Model
 routing: **Claude Haiku 5.5** for bulk test suggestions (cheap), **Claude Opus
-5.5** for explaining run results and improving a test (quality). The allowance
+5.5** for explaining run results and improving a test (quality), **Claude Opus
+5.6** for [vulnerability triage](#vulnerability-triage). The allowance
 pool is **token-denominated** — every call decrements `remaining` by the actual
 `inputTokens + outputTokens` returned by Claude regardless of model; `costMicroUsd`
 records real provider spend for margin reporting only. Top-ups in this phase have

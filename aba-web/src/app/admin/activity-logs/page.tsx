@@ -36,6 +36,7 @@ const EVENT_TYPE_OPTIONS: Array<ActivityEventType | ""> = [
   "PACKAGE_UNMUTED",
   "PACKAGE_SNOOZED",
   "PACKAGE_REMOVED",
+  "VULNERABILITIES_TRIAGED",
 ];
 
 const EVENT_TYPE_COLOR: Record<ActivityEventType, "success" | "default" | "error" | "warning" | "info"> = {
@@ -47,6 +48,7 @@ const EVENT_TYPE_COLOR: Record<ActivityEventType, "success" | "default" | "error
   PACKAGE_UNMUTED: "success",
   PACKAGE_SNOOZED: "warning",
   PACKAGE_REMOVED: "error",
+  VULNERABILITIES_TRIAGED: "info",
 };
 
 function formatTimestamp(iso: string): string {

@@ -401,6 +401,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Type: BFF, API Gateway, Microservice, Worker, Frontend, Database, Cache, Message Queue or Other.",
           "Base URL (required): the address of the service, for example https://api.example.com.",
           "Rate Limit Window (ms) and Rate Limit Max Requests: optional. They cap how many requests per time window may be sent to this service.",
+          "Network Zone: Public (internet), Partly public or Private network. Criticality: how much your business depends on the service. Both decide how urgently its vulnerabilities are ranked, so set them for every service.",
           "Description: optional.",
           "Click Add Service.",
         ],
@@ -422,7 +423,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "list",
         items: [
           "Box icon (View packages): opens the service's packages page.",
-          "Eye icon, or clicking the row: shows the service details (slug, type, base URL, rate limit, status, description).",
+          "Eye icon, or clicking the row: shows the service details (slug, type, base URL, rate limit, network zone, criticality, status, description).",
           "Pencil icon: edit the service (Owners and Admins only).",
           "Trash icon: delete the service after confirmation (Owners and Admins only).",
           "Back arrow at the top: returns to the environments list.",
@@ -536,7 +537,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "vuln-view",
     category: "SECURITY",
     title: "How do I see the vulnerabilities in my service?",
-    description: "Open the Security page from a service's packages page and filter by severity.",
+    description: "Open the Security page from a service's packages page. The most urgent findings are listed first.",
     keywords: ["cve", "security", "report", "findings", "critical", "high", "severity", "scan results"],
     popular: true,
     blocks: [
@@ -545,6 +546,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "Open the service's packages page.",
           "Click Security.",
+          "Start at the top: findings are sorted by Priority, from P1 (fix now) to P4 (routine). An Exploited label means attackers are already using it.",
           "Check the red CRITICAL and HIGH counters at the top.",
           "Use Search (CVE, package or summary text) and the Severity dropdown to narrow the list.",
           "Click the view icon on a row to see full details.",
@@ -562,16 +564,49 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         type: "list",
         items: [
-          "Severity badge: how serious the issue is.",
+          "Severity badge: how serious the issue is in general.",
+          "Priority and risk score: how urgent it is for this service, with every fact that counted and its source.",
+          "What to do: the next step, usually the exact version to upgrade to.",
           "Package and Ecosystem: what is affected.",
           "Affected range: which versions have the problem.",
-          "Fix version: the version to upgrade to.",
+          "First fixed in: the lowest version without this one problem. The recommended upgrade can be higher, because it also fixes the package's other known problems.",
           "Published: when the vulnerability became public.",
         ],
       },
       {
         type: "paragraph",
         text: "After you upgrade the package in your code, edit it on the Packages page and enter the new version so the platform tracks the version you actually run.",
+      },
+    ],
+  },
+  {
+    id: "vuln-triage",
+    category: "SECURITY",
+    title: "How does the platform decide what to fix first?",
+    description: "How priorities P1 to P4 are calculated, and what Review with AI adds.",
+    keywords: ["triage", "priority", "p1", "p2", "risk score", "ai review", "epss", "kev", "exploited", "network zone", "criticality", "what to fix first"],
+    popular: true,
+    blocks: [
+      {
+        type: "paragraph",
+        text: "Every finding gets a risk score from 0 to 100 and a priority: P1 fix now, P2 this week, P3 this month, P4 with routine updates. No AI is needed for this, and it works on every plan. The score uses:",
+      },
+      {
+        type: "list",
+        items: [
+          "How severe the flaw is (the CVSS score or severity published through OSV.dev).",
+          "Whether attackers already exploit it (the CISA Known Exploited Vulnerabilities list), or how likely that is in the next 30 days (FIRST EPSS).",
+          "Your service: its Network Zone, its Criticality, and whether its environment is marked Production. The same flaw ranks higher on a public production API than on a private batch job.",
+          "Actively exploited flaws are never below P2, and malicious packages are always P1.",
+        ],
+      },
+      {
+        type: "paragraph",
+        text: "Review with AI (Owners and Admins, on plans with AI tokens) looks at the 15 most urgent findings without a current review. It adds a plain-language reason and next step to each, and a short summary of where to start. Click it again to continue with the rest.",
+      },
+      {
+        type: "note",
+        text: "The AI can move a finding by one priority level at most and can never lower actively exploited or malicious packages. It does not see your source code. If a finding or your service settings change, the old review is set aside until you run a new one.",
       },
     ],
   },

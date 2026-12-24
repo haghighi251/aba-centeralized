@@ -80,6 +80,10 @@ services:
       - PG_DATABASE=${PG_DATABASE}
       - KAFKA_BROKERS=kafka:9092
       - RESCAN_POLL_CRON=${RESCAN_POLL_CRON:-0 * * * *}
+      # AI assist + AI triage. Empty = AI disabled. Set it in the ROOT .env: this
+      # line overrides aba-bl/.env.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - AI_TOKEN_MARGIN=${AI_TOKEN_MARGIN:-0.6}
       - REDIS_URL=redis://redis:6379
     deploy:
       resources:

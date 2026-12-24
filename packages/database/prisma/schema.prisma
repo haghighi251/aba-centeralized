@@ -183,6 +183,33 @@ enum RepositoryTriggerMode {
  * null limits mean unlimited. isDefault marks the plan auto-assigned
  * to newly registered companies (only one plan should have isDefault=true).
  */
+/**
+ * Where a service can be reached from. Set by the customer; feeds
+ * vulnerability triage (the same flaw matters more on a public API).
+ */
+enum NetworkZone {
+  UNKNOWN
+  PUBLIC
+  HYBRID
+  PRIVATE
+}
+
+/** How much the business depends on a service. Feeds vulnerability triage. */
+enum ServiceCriticality {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+/** Triage outcome, most urgent first. */
+enum TriagePriority {
+  P1
+  P2
+  P3
+  P4
+}
+
 model SubscriptionPlan {
   id                   Int      @id @default(autoincrement())
   name                 String   @unique
@@ -380,6 +407,9 @@ model Service {
   baseUrl         String
   // Shape: { windowMs: number, max: number } - same as worker's ProxyRoute.rateLimit
   rateLimitConfig Json?
+  // Customer-declared context used by vulnerability triage.
+  networkZone     NetworkZone        @default(UNKNOWN)
+  criticality     ServiceCriticality @default(MEDIUM)
   status          ServiceStatus @default(ACTIVE)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -401,6 +431,8 @@ model Service {
 
   testPages TestPage[]
   testRuns  TestRun[]
+
+  vulnerabilityTriages VulnerabilityTriage[]
 
   @@unique([environmentId, slug])
   @@index([companyId])
@@ -664,10 +696,29 @@ model Vulnerability {
   affectedRange   String? // e.g., ">=1.0.0 <1.2.3"
   fixedVersion    String? // first patched version
   publishedAt     DateTime?
+
+  // ── Enrichment (OSV detail record + FIRST EPSS + CISA KEV) ──
+  /** Every patched version OSV lists, so the right one can be picked per installed version. */
+  fixedVersions   String[]            @default([])
+  /** CVE ids this advisory is known by; the key for EPSS and KEV lookups. */
+  cveIds          String[]            @default([])
+  details         String?
+  cvssScore       Float?
+  cvssVector      String?
+  /** FIRST EPSS: probability (0-1) of exploitation in the next 30 days. null = no data. */
+  epssScore       Float?
+  epssPercentile  Float?
+  /** In CISA's Known Exploited Vulnerabilities catalog. null = could not be checked. */
+  knownExploited  Boolean?
+  kevDateAdded    DateTime?
+  /** When the OSV detail record was last fetched. null = only the id is known. */
+  enrichedAt      DateTime?
+
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
   packages VulnerabilityOnPackage[]
+  triages  VulnerabilityTriage[]
 
   @@unique([ecosystem, packageName, vulnerabilityId])
   @@index([ecosystem, packageName])
@@ -693,6 +744,31 @@ model VulnerabilityOnPackage {
   @@index([packageId]) // "find all vulns for package Y"
   @@index([vulnerabilityId]) // "find all packages affected by vuln X"
   @@map("vulnerability_on_packages")
+}
+
+/**
+ * The AI review of one vulnerability in one service. The rule-based score is
+ * never stored: it is recomputed on read, so it always reflects current
+ * service settings. contextHash records what the AI saw; when it no longer
+ * matches, the review is out of date and the rule-based result is shown.
+ */
+model VulnerabilityTriage {
+  id              Int            @id @default(autoincrement())
+  service         Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId       Int
+  vulnerability   Vulnerability  @relation(fields: [vulnerabilityId], references: [id], onDelete: Cascade)
+  vulnerabilityId String
+  rulePriority    TriagePriority
+  priority        TriagePriority
+  reason          String
+  action          String
+  model           String
+  contextHash     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([serviceId, vulnerabilityId])
+  @@map("vulnerability_triages")
 }
 
 /**
@@ -723,6 +799,7 @@ enum ActivityEventType {
   REPOSITORY_SECRET_ROTATED
   REPOSITORY_SCAN_TRIGGERED
   REPOSITORY_TRIGGER_SETTINGS_UPDATED
+  VULNERABILITIES_TRIAGED
 }
 
 /**
@@ -1089,6 +1166,7 @@ enum AiAssistFeature {
   SUGGEST_TESTS
   EXPLAIN_RUN
   IMPROVE_TEST
+  TRIAGE_VULNERABILITIES
 }
 
 /**

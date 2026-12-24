@@ -23,6 +23,12 @@ describe("HELP_ARTICLES", () => {
     }
   });
 
+  it("finds the triage article by the words customers use", () => {
+    for (const query of ["priority", "ai review", "exploited"]) {
+      expect(searchHelpArticles(HELP_ARTICLES, { query }).map((a) => a.id)).toContain("vuln-triage");
+    }
+  });
+
   describe("Bitbucket", () => {
     const article = HELP_ARTICLES.find((item) => item.id === "bb-connect");
 

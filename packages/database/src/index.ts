@@ -43,6 +43,7 @@ export {
   type ServicePackageNotificationState,
   type Vulnerability,
   type VulnerabilityOnPackage,
+  type VulnerabilityTriage,
   type SubscriptionPlan,
   type NotificationLog,
   type ActivityLog,
@@ -81,4 +82,7 @@ export {
   TestRunStatus,
   TestResultStatus,
   AiAssistFeature,
+  NetworkZone,
+  ServiceCriticality,
+  TriagePriority,
 } from '@prisma/client';

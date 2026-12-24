@@ -14,6 +14,12 @@ export type ServiceType =
   | "MESSAGE_QUEUE"
   | "OTHER";
 
+/** Where a service is reachable from. Used to prioritise its vulnerabilities. */
+export type NetworkZone = "UNKNOWN" | "PUBLIC" | "HYBRID" | "PRIVATE";
+
+/** Business importance. Used to prioritise its vulnerabilities. */
+export type ServiceCriticality = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
 export type ServiceStatus = "ACTIVE" | "ARCHIVED";
 
 /** Rate-limit config, same shape as the worker's `ProxyRoute.rateLimit`. */
@@ -31,6 +37,8 @@ export interface Service {
   description?: string | null;
   baseUrl: string;
   rateLimitConfig?: RateLimitConfig | null;
+  networkZone?: NetworkZone;
+  criticality?: ServiceCriticality;
   status: ServiceStatus;
   companyId: number;
   environmentId: number;
@@ -62,6 +70,8 @@ export interface CreateServicePayload {
   description?: string | null;
   baseUrl: string;
   rateLimitConfig?: RateLimitConfig | null;
+  networkZone?: NetworkZone;
+  criticality?: ServiceCriticality;
 }
 
 /** Fields accepted when updating a service (PUT /company/:id/environments/:envId/services/:serviceId). */
@@ -71,6 +81,8 @@ export interface UpdateServicePayload {
   description?: string | null;
   baseUrl?: string;
   rateLimitConfig?: RateLimitConfig | null;
+  networkZone?: NetworkZone;
+  criticality?: ServiceCriticality;
   status?: ServiceStatus;
 }
 

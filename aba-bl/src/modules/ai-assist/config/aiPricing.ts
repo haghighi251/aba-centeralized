@@ -21,6 +21,9 @@ export interface ModelPricing {
 }
 
 export const MODEL_PRICING: Record<string, ModelPricing> = {
+  'claude-opus-5-6': { inputUsdPerMillion: 4.0, outputUsdPerMillion: 20.0 },
+  // Served only when a newer model declines and the API falls back.
+  'claude-opus-4-8': { inputUsdPerMillion: 5.0, outputUsdPerMillion: 25.0 },
   'claude-haiku-5-5': { inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.5 },
   'claude-opus-5-5': { inputUsdPerMillion: 4.0, outputUsdPerMillion: 20.0 },
   'claude-sonnet-5-5': { inputUsdPerMillion: 2.0, outputUsdPerMillion: 10.0 },
@@ -48,6 +51,11 @@ export const FEATURE_MODELS: Record<AiAssistFeature, FeatureModelConfig> = {
   [AiAssistFeature.IMPROVE_TEST]: {
     model: 'claude-opus-5-5',
     maxOutputTokens: 6000,
+  },
+  // The cap includes the model's thinking, not just the answer.
+  [AiAssistFeature.TRIAGE_VULNERABILITIES]: {
+    model: 'claude-opus-5-6',
+    maxOutputTokens: 12000,
   },
 };
 

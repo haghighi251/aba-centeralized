@@ -40,6 +40,8 @@ import {
   getServiceErrorMessage,
   Service,
   ServiceType,
+  NetworkZone,
+  ServiceCriticality,
   ServiceStatus,
   ServiceFilter,
   CreateServicePayload,
@@ -76,6 +78,20 @@ const TYPE_LABEL: Record<ServiceType, string> = {
   OTHER: "Other",
 };
 
+const ZONE_LABEL: Record<NetworkZone, string> = {
+  UNKNOWN: "Not set",
+  PUBLIC: "Public (internet)",
+  HYBRID: "Partly public",
+  PRIVATE: "Private network",
+};
+
+const CRITICALITY_LABEL: Record<ServiceCriticality, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  CRITICAL: "Critical",
+};
+
 /**
  * Roles that are allowed to add, edit, or delete services.
  * BUSINESS_MEMBER is intentionally excluded — they can only view.
@@ -89,6 +105,8 @@ interface ServiceFormState {
   baseUrl: string;
   rateLimitWindowMs: string;
   rateLimitMax: string;
+  networkZone: NetworkZone;
+  criticality: ServiceCriticality;
   status: ServiceStatus;
 }
 
@@ -99,6 +117,8 @@ const EMPTY_FORM: ServiceFormState = {
   baseUrl: "",
   rateLimitWindowMs: "",
   rateLimitMax: "",
+  networkZone: "UNKNOWN",
+  criticality: "MEDIUM",
   status: "ACTIVE",
 };
 
@@ -210,6 +230,8 @@ export default function EnvironmentServicesPage() {
       baseUrl: service.baseUrl,
       rateLimitWindowMs: service.rateLimitConfig ? String(service.rateLimitConfig.windowMs) : "",
       rateLimitMax: service.rateLimitConfig ? String(service.rateLimitConfig.max) : "",
+      networkZone: service.networkZone ?? "UNKNOWN",
+      criticality: service.criticality ?? "MEDIUM",
       status: service.status,
     });
     setFormError(null);
@@ -241,6 +263,8 @@ export default function EnvironmentServicesPage() {
             description: form.description || null,
             baseUrl: form.baseUrl,
             rateLimitConfig,
+            networkZone: form.networkZone,
+            criticality: form.criticality,
             status: form.status,
           },
           accessToken,
@@ -253,6 +277,8 @@ export default function EnvironmentServicesPage() {
           description: form.description || null,
           baseUrl: form.baseUrl,
           rateLimitConfig,
+          networkZone: form.networkZone,
+          criticality: form.criticality,
         };
         const created = await createService(companyId, environmentId, payload, accessToken);
         setServices((prev) => [...prev, created]);
@@ -486,6 +512,14 @@ export default function EnvironmentServicesPage() {
                 <Typography variant="body2">{formatRateLimit(viewingService.rateLimitConfig)}</Typography>
               </Box>
               <Box>
+                <Typography variant="caption" color="text.secondary">Network Zone</Typography>
+                <Typography variant="body2">{ZONE_LABEL[viewingService.networkZone ?? "UNKNOWN"]}</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">Criticality</Typography>
+                <Typography variant="body2">{CRITICALITY_LABEL[viewingService.criticality ?? "MEDIUM"]}</Typography>
+              </Box>
+              <Box>
                 <Typography variant="caption" color="text.secondary">Status</Typography>
                 <Typography variant="body2">{viewingService.status}</Typography>
               </Box>
@@ -564,6 +598,32 @@ export default function EnvironmentServicesPage() {
                 size="small"
                 fullWidth
               />
+            </Box>
+            <Box sx={{ display: "flex", gap: 2 }}>
+              <FormControl size="small" fullWidth>
+                <InputLabel>Network Zone</InputLabel>
+                <Select
+                  label="Network Zone"
+                  value={form.networkZone}
+                  onChange={(e) => setForm((prev) => ({ ...prev, networkZone: e.target.value as NetworkZone }))}
+                >
+                  {(Object.keys(ZONE_LABEL) as NetworkZone[]).map((z) => (
+                    <MenuItem key={z} value={z}>{ZONE_LABEL[z]}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size="small" fullWidth>
+                <InputLabel>Criticality</InputLabel>
+                <Select
+                  label="Criticality"
+                  value={form.criticality}
+                  onChange={(e) => setForm((prev) => ({ ...prev, criticality: e.target.value as ServiceCriticality }))}
+                >
+                  {(Object.keys(CRITICALITY_LABEL) as ServiceCriticality[]).map((c) => (
+                    <MenuItem key={c} value={c}>{CRITICALITY_LABEL[c]}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Box>
             {isEditing && (
               <FormControl size="small" fullWidth>

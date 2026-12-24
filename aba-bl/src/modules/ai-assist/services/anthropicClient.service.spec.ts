@@ -4,7 +4,10 @@ import { AnthropicClientService } from './anthropicClient.service';
 
 // `mock`-prefixed so babel-plugin-jest-hoist allows the reference inside the
 // factory; only dereferenced inside functions invoked at test time (no TDZ).
-const mockState: { create: jest.Mock } = { create: jest.fn() };
+const mockState: { create: jest.Mock; betaCreate: jest.Mock } = {
+  create: jest.fn(),
+  betaCreate: jest.fn(),
+};
 jest.mock('@anthropic-ai/sdk', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -20,8 +23,14 @@ describe('AnthropicClientService', () => {
     // jest config has resetMocks:true, so (re)establish the constructor's
     // implementation each test to return a client with a mocked messages.create.
     mockState.create = jest.fn();
+    mockState.betaCreate = jest.fn();
     mockCtor.mockImplementation(() => ({
       messages: { create: (...args: unknown[]) => mockState.create(...args) },
+      beta: {
+        messages: {
+          create: (...args: unknown[]) => mockState.betaCreate(...args),
+        },
+      },
     }));
 
     const module: TestingModule = await Test.createTestingModule({
@@ -74,6 +83,7 @@ describe('AnthropicClientService', () => {
       });
 
       expect(result).toEqual({
+        model: 'claude-haiku-5-5',
         text: 'Hello world',
         inputTokens: 11,
         outputTokens: 22,
@@ -120,6 +130,35 @@ describe('AnthropicClientService', () => {
       expect(r.stopReason).toBeNull();
     });
 
+    it('requests schema-bound JSON and reports the model that answered', async () => {
+      mockState.betaCreate.mockResolvedValue({
+        model: 'claude-opus-4-8',
+        content: [{ type: 'text', text: '{}' }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+        stop_reason: 'end_turn',
+      });
+      const schema = { type: 'object' };
+      const result = await service.complete({
+        model: 'claude-opus-5-6',
+        system: 's',
+        user: 'u',
+        maxTokens: 100,
+        effort: 'medium',
+        jsonSchema: schema,
+        allowModelFallback: true,
+      });
+      expect(result.model).toBe('claude-opus-4-8');
+      expect(mockState.create).not.toHaveBeenCalled();
+      expect(mockState.betaCreate.mock.calls[0][0]).toMatchObject({
+        model: 'claude-opus-5-6',
+        fallbacks: 'default',
+        output_config: {
+          effort: 'medium',
+          format: { type: 'json_schema', schema },
+        },
+      });
+    });
+
     it('reuses a single client instance across calls', async () => {
       mockState.create.mockResolvedValue({
         content: [{ type: 'text', text: 'x' }],
@@ -127,8 +166,18 @@ describe('AnthropicClientService', () => {
         stop_reason: 'end_turn',
       });
       mockCtor.mockClear();
-      await service.complete({ model: 'm', system: 's', user: 'u', maxTokens: 10 });
-      await service.complete({ model: 'm', system: 's', user: 'u', maxTokens: 10 });
+      await service.complete({
+        model: 'm',
+        system: 's',
+        user: 'u',
+        maxTokens: 10,
+      });
+      await service.complete({
+        model: 'm',
+        system: 's',
+        user: 'u',
+        maxTokens: 10,
+      });
       expect(mockCtor).toHaveBeenCalledTimes(1);
     });
   });

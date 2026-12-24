@@ -6,6 +6,9 @@ import { ServicePackageNotificationStateRepository } from '@/modules/service-pac
 import { VulnerabilityRepository } from '@/modules/service-package/repositories/vulnerability.repository';
 import { ServicePackageService } from '@/modules/service-package/services/servicePackage.service';
 import { OsvService } from '@/modules/service-package/services/osv.service';
+import { AdvisoryEnrichmentService } from '@/modules/service-package/services/advisoryEnrichment.service';
+import { TriageService } from '@/modules/service-package/services/triage.service';
+import { VulnerabilityTriageRepository } from '@/modules/service-package/repositories/vulnerabilityTriage.repository';
 import { VulnerabilityScanService } from '@/modules/service-package/services/vulnerability-scan.service';
 import { ServiceRepository } from '@/modules/service/repositories/service.repository';
 import { EnvironmentRepository } from '@/modules/environment/repositories/environment.repository';
@@ -30,7 +33,10 @@ import { VulnerabilityFetchedConsumerService } from '@/modules/service-package/c
     VulnerabilityRepository,
     ServicePackageService,
     OsvService,
+    AdvisoryEnrichmentService,
     VulnerabilityScanService,
+    TriageService,
+    VulnerabilityTriageRepository,
     ServiceRepository,
     EnvironmentRepository,
     ActivityLogRepository,

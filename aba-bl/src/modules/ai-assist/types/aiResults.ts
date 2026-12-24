@@ -30,6 +30,16 @@ export interface ExplainRunResult {
   usage: AiUsageInfo;
 }
 
+export interface TriageVulnerabilitiesResult {
+  /** Short summary of what to do first; null when nothing was reviewed. */
+  overview: string | null;
+  reviewed: number;
+  /** Findings still without an up-to-date AI review. */
+  remaining: number;
+  /** null when no AI call was needed. */
+  usage: AiUsageInfo | null;
+}
+
 export interface ImproveTestResult {
   rationale: string;
   improved: {

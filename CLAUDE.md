@@ -112,6 +112,13 @@ target Kafka-based design; the actual behavior differs by trigger:
   There is no `PackageSnapshot` model in this codebase; the linking unit is `Service` /
   `ServicePackage`, not a snapshot.
 
+**Enrichment and triage (both triggers)** — `VulnerabilityScanService.persistScanResults()`
+first completes each match (OSV's batch query returns ids only) with the full OSV record,
+FIRST EPSS and CISA KEV. `TriageService` then ranks findings P1–P4 on every read from
+severity, exploitation, `Service.networkZone`, `Service.criticality` and the environment's
+production flag. That needs no AI; an optional, token-metered Claude review can move a
+priority one level but never below a hard floor. See `aba-bl/README.md#vulnerability-triage`.
+
 **Notification pipeline (both triggers feed into this — replaces the old synchronous email call):**
 - Either trigger's scan-persistence logic (`VulnerabilityScanService.persistScanResults()`
   in aba-bl) ends by publishing `vulnerability.notification.pending` instead of emailing
@@ -244,7 +251,7 @@ Key variables required across services (set in root `.env`, copied to each servi
 | `NOTIFICATION_DIGEST_CRON` | worker | Cron expression for how often the digest sweep *checks* for due packages (default: daily at 08:00) — not how often any one package is actually re-notified. |
 | `NOTIFICATION_DIGEST_INTERVAL_HOURS` | worker | Minimum time between two digest emails for the same package (default 24), applied after a successful send. |
 | `INTERNAL_API_KEY` | worker, aba-bl | Shared-secret header required by internal endpoints: worker's `POST /internal/notifications/sweep`, and aba-bl's `POST /internal/ai/token-grants` (AI token top-up grant). Empty allows any caller outside production. |
-| `ANTHROPIC_API_KEY` | aba-bl | Claude API key for the AI-assist features (Phase B: suggest tests, explain runs, improve a test). Unset ⇒ AI assist reports disabled and never calls out. |
+| `ANTHROPIC_API_KEY` | aba-bl | Claude API key for the AI-assist features (suggest tests, explain runs, improve a test, vulnerability triage). Unset ⇒ AI assist reports disabled and never calls out. |
 | `AI_TOKEN_MARGIN` | aba-bl | Gross margin used to derive the AI-token sell price for reporting (default `0.6`). See `aba-bl/README.md#ai-assist-token-metering--package-billing-phase-b--implemented`. |
 
 ## Environment & compose parity rules (MUST follow)

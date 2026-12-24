@@ -85,6 +85,8 @@ export class ServiceService {
       baseUrl: dto.baseUrl,
       rateLimitConfig: (dto.rateLimitConfig ??
         Prisma.JsonNull) as Prisma.InputJsonValue,
+      ...(dto.networkZone && { networkZone: dto.networkZone }),
+      ...(dto.criticality && { criticality: dto.criticality }),
       company: { connect: { id: companyId } },
       environment: { connect: { id: environmentId } },
     });

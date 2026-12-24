@@ -4,6 +4,13 @@ import { InternalAiTokenController } from '@/modules/ai-assist/controllers/inter
 import { AnthropicClientService } from '@/modules/ai-assist/services/anthropicClient.service';
 import { AiMeteringService } from '@/modules/ai-assist/services/aiMetering.service';
 import { AiAssistService } from '@/modules/ai-assist/services/aiAssist.service';
+import { AiTriageService } from '@/modules/ai-assist/services/aiTriage.service';
+import { TriageVulnerabilitiesUseCase } from '@/modules/ai-assist/usecases/triageVulnerabilities.usecase';
+import { AdvisoryEnrichmentService } from '@/modules/service-package/services/advisoryEnrichment.service';
+import { TriageService } from '@/modules/service-package/services/triage.service';
+import { VulnerabilityRepository } from '@/modules/service-package/repositories/vulnerability.repository';
+import { VulnerabilityTriageRepository } from '@/modules/service-package/repositories/vulnerabilityTriage.repository';
+import { ActivityLogRepository } from '@/shared/repositories/activityLog.repository';
 import { AiUsageRepository } from '@/modules/ai-assist/repositories/aiUsage.repository';
 import { CompanyRepository } from '@/modules/company/repositories/company.repository';
 import { EnvironmentRepository } from '@/modules/environment/repositories/environment.repository';
@@ -23,6 +30,13 @@ import { GrantAiTokensUseCase } from '@/modules/ai-assist/usecases/grantAiTokens
     AnthropicClientService,
     AiMeteringService,
     AiAssistService,
+    AiTriageService,
+    AdvisoryEnrichmentService,
+    TriageService,
+    VulnerabilityRepository,
+    VulnerabilityTriageRepository,
+    ActivityLogRepository,
+    TriageVulnerabilitiesUseCase,
     AiUsageRepository,
     CompanyRepository,
     EnvironmentRepository,

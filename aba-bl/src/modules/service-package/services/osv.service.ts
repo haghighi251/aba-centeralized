@@ -1,29 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
-import { DependencyEcosystem, Package } from '@aba/database';
+import { Package } from '@aba/database';
+import { OSV_ECOSYSTEM, OsvVuln } from '@/modules/service-package/types/osv';
 
-const OSV_ECOSYSTEM: Record<DependencyEcosystem, string> = {
-  NPM: 'npm',
-  PYPI: 'PyPI',
-  MAVEN: 'Maven',
-  RUBYGEMS: 'RubyGems',
-  NUGET: 'NuGet',
-  GO: 'Go',
-  OTHER: 'other',
-};
-
-export interface OsvVuln {
-  id: string;
-  summary?: string;
-  published?: string;
-  severity?: { type: string; score: string }[];
-  affected?: {
-    ranges?: {
-      type: string;
-      events: { introduced?: string; fixed?: string }[];
-    }[];
-  }[];
-}
+export type { OsvVuln };
 
 export interface PackageScanResult {
   package: Package;
@@ -35,6 +15,10 @@ export class OsvService {
   private readonly logger = new Logger(OsvService.name);
   private readonly OSV_URL = 'https://api.osv.dev/v1/querybatch';
 
+  /**
+   * Which advisories affect these packages. OSV's batch endpoint returns ids
+   * only; AdvisoryEnrichmentService fetches the details.
+   */
   async queryBatch(packages: Package[]): Promise<PackageScanResult[]> {
     if (!packages.length) return [];
 

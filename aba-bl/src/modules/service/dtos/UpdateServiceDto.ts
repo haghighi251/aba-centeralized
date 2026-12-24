@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { ServiceType, ServiceStatus } from '@aba/database';
+import {
+  NetworkZone,
+  ServiceCriticality,
+  ServiceStatus,
+  ServiceType,
+} from '@aba/database';
 import { slugSchema } from '@/shared/utils/slugify';
 import { RateLimitConfigSchema } from '@/modules/service/dtos/CreateServiceDto';
 
@@ -22,6 +27,8 @@ export const UpdateServiceDto = z.object({
     .optional(),
   rateLimitConfig: RateLimitConfigSchema.nullable().optional(),
   status: z.nativeEnum(ServiceStatus).optional(),
+  networkZone: z.nativeEnum(NetworkZone).optional(),
+  criticality: z.nativeEnum(ServiceCriticality).optional(),
 });
 
 export type UpdateServiceDtoSchema = z.infer<typeof UpdateServiceDto>;

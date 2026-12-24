@@ -7,6 +7,7 @@ import { GetAiStatusUseCase } from '@/modules/ai-assist/usecases/getAiStatus.use
 import { SuggestTestsUseCase } from '@/modules/ai-assist/usecases/suggestTests.usecase';
 import { ExplainRunUseCase } from '@/modules/ai-assist/usecases/explainRun.usecase';
 import { ImproveTestUseCase } from '@/modules/ai-assist/usecases/improveTest.usecase';
+import { TriageVulnerabilitiesUseCase } from '@/modules/ai-assist/usecases/triageVulnerabilities.usecase';
 
 describe('AiAssistController', () => {
   let controller: AiAssistController;
@@ -14,6 +15,7 @@ describe('AiAssistController', () => {
   let suggestTestsUseCase: { execute: jest.Mock };
   let explainRunUseCase: { execute: jest.Mock };
   let improveTestUseCase: { execute: jest.Mock };
+  let triageVulnerabilitiesUseCase: { execute: jest.Mock };
 
   const req: any = { user: { sub: 7 } };
 
@@ -22,6 +24,7 @@ describe('AiAssistController', () => {
     suggestTestsUseCase = { execute: jest.fn() };
     explainRunUseCase = { execute: jest.fn() };
     improveTestUseCase = { execute: jest.fn() };
+    triageVulnerabilitiesUseCase = { execute: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AiAssistController],
@@ -30,6 +33,10 @@ describe('AiAssistController', () => {
         { provide: SuggestTestsUseCase, useValue: suggestTestsUseCase },
         { provide: ExplainRunUseCase, useValue: explainRunUseCase },
         { provide: ImproveTestUseCase, useValue: improveTestUseCase },
+        {
+          provide: TriageVulnerabilitiesUseCase,
+          useValue: triageVulnerabilitiesUseCase,
+        },
       ],
     })
       .overrideGuard(AuthGuard)
@@ -53,7 +60,14 @@ describe('AiAssistController', () => {
   it('suggest forwards params + body and the requesting user id', async () => {
     const result = { suggestions: [] };
     suggestTestsUseCase.execute.mockResolvedValue(result);
-    const res = await controller.suggest(1, 2, 3, 4, { count: 5, instructions: 'x' }, req);
+    const res = await controller.suggest(
+      1,
+      2,
+      3,
+      4,
+      { count: 5, instructions: 'x' },
+      req,
+    );
     expect(res).toEqual({ success: true, error: null, data: result });
     expect(suggestTestsUseCase.execute).toHaveBeenCalledWith({
       companyId: 1,
@@ -89,6 +103,17 @@ describe('AiAssistController', () => {
       definitionId: 5,
       userId: 7,
       instructions: 'harder',
+    });
+  });
+
+  it('triage forwards ids and user id', async () => {
+    triageVulnerabilitiesUseCase.execute.mockResolvedValue({ reviewed: 1 });
+    await controller.triage(1, 2, 3, req);
+    expect(triageVulnerabilitiesUseCase.execute).toHaveBeenCalledWith({
+      companyId: 1,
+      environmentId: 2,
+      serviceId: 3,
+      userId: 7,
     });
   });
 

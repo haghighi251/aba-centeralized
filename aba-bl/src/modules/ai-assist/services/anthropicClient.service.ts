@@ -8,9 +8,18 @@ export interface AiCompletionRequest {
   maxTokens: number;
   /** Thinking/token-spend depth. Lower = cheaper, less thinking overhead. */
   effort?: 'low' | 'medium' | 'high';
+  /** Constrains the reply to JSON matching this schema. */
+  jsonSchema?: Record<string, unknown>;
+  /**
+   * Security content can trip a model's safety filters even for defensive
+   * work. When set, the API retries a declined request on a fallback model.
+   */
+  allowModelFallback?: boolean;
 }
 
 export interface AiCompletionResult {
+  /** The model that actually answered (differs after a fallback). */
+  model: string;
   text: string;
   inputTokens: number;
   outputTokens: number;
@@ -46,15 +55,22 @@ export class AnthropicClientService {
       system: req.system,
       messages: [{ role: 'user', content: req.user }],
     };
-    // `output_config.effort` is GA but its typing varies by SDK version; set it
-    // defensively so the build is resilient across SDK minor versions.
-    if (req.effort) {
-      (body as unknown as Record<string, unknown>).output_config = {
-        effort: req.effort,
+    if (req.effort || req.jsonSchema) {
+      body.output_config = {
+        ...(req.effort && { effort: req.effort }),
+        ...(req.jsonSchema && {
+          format: { type: 'json_schema' as const, schema: req.jsonSchema },
+        }),
       };
     }
 
-    const response = await this.getClient().messages.create(body);
+    const response = req.allowModelFallback
+      ? await this.getClient().beta.messages.create({
+          ...body,
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+        })
+      : await this.getClient().messages.create(body);
 
     let text = '';
     for (const block of response.content) {
@@ -62,6 +78,7 @@ export class AnthropicClientService {
     }
 
     return {
+      model: response.model ?? req.model,
       text,
       inputTokens: response.usage?.input_tokens ?? 0,
       outputTokens: response.usage?.output_tokens ?? 0,

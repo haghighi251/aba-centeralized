@@ -115,7 +115,8 @@ export type ActivityEventType =
   | "PACKAGE_MUTED"
   | "PACKAGE_UNMUTED"
   | "PACKAGE_SNOOZED"
-  | "PACKAGE_REMOVED";
+  | "PACKAGE_REMOVED"
+  | "VULNERABILITIES_TRIAGED";
 
 export interface ActivityLogRow {
   id: number;
