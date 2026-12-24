@@ -7,7 +7,7 @@ import cors from 'cors';
 import { prisma } from '@/infrastructure/database/prisma';
 import companyRouter from '@/infrastructure/http/routes/company';
 import notificationSweepRouter from '@/infrastructure/http/routes/notificationSweep';
-import { setupLogging } from '@/infrastructure/logs/logging';
+import { setupLogging } from '@/infrastructure/logging/logging';
 import { startPackageScanConsumer, stopPackageScanConsumer } from '@/infrastructure/kafka/consumers/packageScanConsumer';
 import {
   startVulnerabilityNotificationPendingConsumer,

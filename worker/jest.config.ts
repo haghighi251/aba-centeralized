@@ -1,6 +1,8 @@
 /** @type {import('ts-jest').JestConfigWithTsJest} **/
 module.exports = {
   testEnvironment: "node",
+  // Compiled copies in dist/ would run every suite twice, against old code.
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
   transform: {
     "^.+.tsx?$": ["ts-jest",{}],
   },
